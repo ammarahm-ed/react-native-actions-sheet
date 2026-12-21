@@ -3,6 +3,7 @@
   "compilerOptions": {
     "baseUrl": "./",
     "jsx": "react-native",
+    "target": "es2020",
     "module": "esnext",
     "moduleResolution": "node",
     "lib": ["es2017", "DOM"],
