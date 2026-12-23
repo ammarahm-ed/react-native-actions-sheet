@@ -22,6 +22,7 @@ import {
   Pressable,
   StyleSheet,
   View,
+  ViewProps,
 } from 'react-native';
 import {
   Gesture,
@@ -1929,6 +1930,9 @@ export default forwardRef<ActionSheetRef, ActionSheetProps>(
             }
           : {
               testID: props.testIDs?.root || props.testID,
+              ...webPointerEvents(
+                props?.backgroundInteractionEnabled ? 'box-none' : 'auto',
+              ),
               onLayout: () => {
                 hardwareBackPressEvent.current = BackHandler.addEventListener(
                   'hardwareBackPress',
@@ -1945,8 +1949,8 @@ export default forwardRef<ActionSheetRef, ActionSheetProps>(
                     : 999,
                 width: '100%',
                 height: '100%',
-                // `pointerEvents` is a style on RN-web 0.21 (the prop is
-                // deprecated) and works as a style on native since 0.71.
+                // Works as a style on native since 0.71. Web needs the prop,
+                // see `webPointerEvents`.
                 pointerEvents: props?.backgroundInteractionEnabled
                   ? 'box-none'
                   : 'auto',
@@ -2092,6 +2096,9 @@ export default forwardRef<ActionSheetRef, ActionSheetProps>(
           <Root {...rootProps}>
             <GestureHandlerRoot
               isModal={isModal}
+              {...webPointerEvents(
+                props?.backgroundInteractionEnabled ? 'box-none' : 'auto',
+              )}
               style={[
                 styles.parentContainer,
                 {
@@ -2112,6 +2119,9 @@ export default forwardRef<ActionSheetRef, ActionSheetProps>(
                       );
                     }}
                     ref={rootViewContainerRef}
+                    {...webPointerEvents(
+                      props?.backgroundInteractionEnabled ? 'box-none' : 'auto',
+                    )}
                     style={[
                       styles.parentContainer,
                       {
@@ -2150,6 +2160,7 @@ export default forwardRef<ActionSheetRef, ActionSheetProps>(
                       {dimensions.height === -1 &&
                       Platform.OS === 'web' ? null : (
                         <Animated.View
+                          {...webPointerEvents('box-none')}
                           // Treat the sheet as modal for screen readers and let
                           // the VoiceOver/TalkBack escape gesture dismiss it.
                           accessibilityViewIsModal={
@@ -2305,11 +2316,20 @@ export default forwardRef<ActionSheetRef, ActionSheetProps>(
   },
 );
 
+/**
+ * react-native-web ignores `pointerEvents` in inline styles, and Reanimated's
+ * animated components pass their styles inline, so `box-none` in `style` has no
+ * effect there. Keep the prop on web, where it still works (with a deprecation
+ * warning). Native uses the `style` form.
+ */
+const webPointerEvents = (pointerEvents: ViewProps['pointerEvents']) =>
+  Platform.OS === 'web' ? {pointerEvents} : undefined;
+
 const GestureHandlerRoot = (props: any) => {
   return props.isModal ? (
-    // `pointerEvents` arrives inside `style` (see the call site): the prop is
-    // deprecated on RN-web 0.21 and the style form works on native too.
-    <GestureHandlerRootView style={props.style}>
+    <GestureHandlerRootView
+      style={props.style}
+      pointerEvents={props.pointerEvents}>
       {props.children}
     </GestureHandlerRootView>
   ) : (
