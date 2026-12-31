@@ -83,3 +83,27 @@ Hide the ActionSheet
 ```jsx
 SheetManager.hide('example-sheet');
 ```
+
+## Queueing Presentations
+
+Pass `queue: true` to `SheetManager.show` to present sheets one at a time in FIFO order, even across different sheet IDs:
+
+```jsx
+const firstPromise = SheetManager.show('confirm-sheet', {
+  queue: true,
+  payload: {message: 'Approve step 1?'},
+});
+const secondPromise = SheetManager.show('confirm-sheet', {
+  queue: true,
+  payload: {message: 'Approve step 2?'},
+});
+
+const [firstResult, secondResult] = await Promise.all([
+  firstPromise,
+  secondPromise,
+]);
+```
+
+- `SheetManager.hide(id, {payload})` closes only the currently presented sheet and advances the queue after it has fully closed.
+- `SheetManager.hideAll(id?)` closes matching open sheets and cancels matching waiting queued requests (calling `onClose(undefined)` and resolving their promises to `undefined`).
+- Calls without `queue: true` continue to open immediately and do not wait on the queue.

@@ -5,6 +5,7 @@ export {
   getSheetStack,
   isRenderedOnTop,
 } from './src/sheetmanager';
+export type {SheetShowOptions} from './src/sheetmanager';
 export {
   registerSheet,
   SheetProps,

@@ -148,6 +148,7 @@ const RenderSheet = ({id, context}: {id: string; context: string}) => {
   const [payload, setPayload] = useState();
   const [overrideProps, setOverrideProps] = useState<ActionSheetProps>(null);
   const [visible, setVisible] = useState(false);
+  const [presentationKey, setPresentationKey] = useState(0);
   const ref = useRef<ActionSheetRef | null>(null);
   const clearPayloadTimeoutRef = useRef<NodeJS.Timeout>(null);
   const Sheet = sheetsRegistry[id] || null;
@@ -164,7 +165,7 @@ const RenderSheet = ({id, context}: {id: string; context: string}) => {
         snapIndex.current,
       );
     }
-  }, [context, id, payload, visible]);
+  }, [context, id, payload, visible, presentationKey]);
 
   useEffect(() => {
     const onShow = (
@@ -172,8 +173,15 @@ const RenderSheet = ({id, context}: {id: string; context: string}) => {
       ctx = 'global',
       overrideProps: ActionSheetProps,
       snapIndexValue: number,
+      accept?: () => void,
     ) => {
       if (ctx !== context) return;
+      if (accept) {
+        // React may batch a close and the next queued show with identical data.
+        // Mount a fresh instance even if visible and payload stay unchanged.
+        setPresentationKey(key => key + 1);
+        accept();
+      }
       clearTimeout(clearPayloadTimeoutRef.current);
       setPayload(data);
       setOverrideProps(overrideProps);
@@ -218,7 +226,12 @@ const RenderSheet = ({id, context}: {id: string; context: string}) => {
     <SheetIDContext.Provider value={id}>
       <SheetRefContext.Provider value={ref}>
         <SheetPayloadContext.Provider value={payload}>
-          <Sheet sheetId={id} payload={payload} overrideProps={overrideProps} />
+          <Sheet
+            key={presentationKey}
+            sheetId={id}
+            payload={payload}
+            overrideProps={overrideProps}
+          />
         </SheetPayloadContext.Provider>
       </SheetRefContext.Provider>
     </SheetIDContext.Provider>

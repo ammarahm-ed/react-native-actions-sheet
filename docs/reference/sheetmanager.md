@@ -40,6 +40,23 @@ const confirmed = await SheetManager.show('confirm-sheet', {
 });
 ```
 
+Pass `queue: true` to present sheets one at a time in FIFO order (across the same or different sheet IDs). Each call keeps its own `payload`, `onClose`, and returned `Promise`.
+
+```ts
+const first = SheetManager.show('confirm-sheet', {
+  queue: true,
+  payload: {message: 'First prompt'},
+});
+const second = SheetManager.show('other-sheet', {
+  queue: true,
+  payload: {step: 2},
+});
+```
+
+The queue selects the provider when each request reaches the front. If no mounted sheet or provider accepts the request in that context, or if `hideAll` cancels a waiting request, `onClose` receives `undefined` and the promise resolves to `undefined`.
+
+Use `queue: true` consistently for calls that share an ID and context. An immediate call can still update the same sheet and receive the same close event. To open a nested sheet that must close before its parent, leave it out of the queue.
+
 ## `hide`
 
 Hide the action sheet with the given id.
@@ -72,6 +89,8 @@ SheetManager.hide('example-sheet', {
 });
 ```
 
+`hide` only closes the currently presented sheet and does not cancel subsequent queued requests with the same `id`.
+
 ## `update`
 
 Update an active ActionSheet with new payload or override it's props.
@@ -102,10 +121,22 @@ SheetManager.update('payload', {
 
 ## `hideAll`
 
-Hide all the action sheets that are currently opened.
+Hide all the action sheets that are currently opened and cancel any matching waiting requests in the presentation queue. Cancelled queued requests invoke `onClose(undefined)` and resolve their returned promises with `undefined`.
+
+Parameters:
+
+`id`
+
+Optional sheet id. When provided, only hides open sheets and cancels waiting queued requests matching that id.
+
+| Type   | Required |
+| ------ | -------- |
+| string | false    |
 
 ```ts
 SheetManager.hideAll();
+// or only hide/cancel a specific sheet id
+SheetManager.hideAll('confirm-sheet');
 ```
 
 ## `get`
