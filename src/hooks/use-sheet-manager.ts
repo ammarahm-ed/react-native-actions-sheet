@@ -28,9 +28,16 @@ const useSheetManager = ({
     const subscriptions = [
       actionSheetEventManager.subscribe(
         `show_${id}`,
-        (data: any, context?: string, snapIndex?: number) => {
+        (
+          data: any,
+          context?: string,
+          snapIndex?: number,
+          accept?: () => void,
+        ) => {
           if (currentContext !== context) return;
-          if (visible) return;
+          // A queued request may follow a close before React commits the render.
+          if (accept ? visibleRef.current.value : visible) return;
+          accept?.();
           onContextUpdate?.();
           onBeforeShow?.(data, snapIndex);
           setVisible(true);

@@ -57,3 +57,13 @@ Set the snap point for the action sheet on open
 | Type     | Required |
 | -------- | -------- |
 | `number` | false    |
+
+## `queue`
+
+When set to `true`, adds the sheet presentation request to a global FIFO queue so explicitly queued sheets are presented one at a time in call order (including across different sheet IDs). Each queued request keeps its own `payload`, `onClose`, `overrideProps`, `snapIndex`, `context`, and returned `Promise`.
+
+When omitted or `false`, the sheet opens immediately with default behavior.
+
+| Type      | Required | Default |
+| --------- | -------- | ------- |
+| `boolean` | false    | `false` |
